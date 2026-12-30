@@ -494,4 +494,7 @@ FodyWeavers.xsd
 # Ctrl+C， Ctrl+V
 *副本*
 *.CFRPG
-*.CFRPG
+
+# Track prebuilt release firmware HEX files
+!/release/
+!/release/*.hex

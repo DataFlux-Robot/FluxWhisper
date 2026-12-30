@@ -112,8 +112,24 @@ python3 skill/scripts/fluxwhisper.py detach --all
 
 ---
 
-## 固件开发、烧录与自动化测试（AT32F435）
+## 固件烧录、开发与自动化测试（AT32F435）
 
+### 预编译固件直接烧录（免搭编译环境）
+已提供开箱即用的 Intel HEX 固件：[`release/FluxWhisperV2_AT32F435_v2.0.0.hex`](./release/FluxWhisperV2_AT32F435_v2.0.0.hex)（基地址 `0x08000000`，适用于 `AT32F435CCT7` / `AT32F435CDT7`，首次上电自动将片上 SRAM 扩展至 512 KB）：
+
+- **Artery ICP Programmer（Windows 图形化）**：连接 AT-Link 到板载 `P6` SWD 口，直接加载该 `.hex` 文件点击下载即可。
+- **`probe-rs`（Linux / macOS / Windows 命令行）**：
+  ```bash
+  probe-rs download --chip AT32F435CDT7 --binary-format hex release/FluxWhisperV2_AT32F435_v2.0.0.hex
+  probe-rs reset --chip AT32F435CDT7
+  ```
+- **使用另一块 FluxWhisper 通过 SWD 烧录**：
+  ```bash
+  python3 skill/scripts/fluxwhisper.py swd --openocd openocd-at32 --target target/at32f435xx.cfg \
+    --ensure-oe --flash release/FluxWhisperV2_AT32F435_v2.0.0.hex --reset
+  ```
+
+### 从源码编译与 HIL 回归测试
 主固件位于 [`src/Firmware/FluxWhisperV2/`](./src/Firmware/FluxWhisperV2/)，基于 `CMake` + `Ninja` + `arm-none-eabi-gcc` 纯裸机构建（零 RTOS 依赖，Flash 占用 ~74 KB / 128 KB 零等待区）：
 
 ```bash
@@ -137,6 +153,7 @@ FluxWhisper/
 ├── assets/                          # 项目视觉资产（调试器娘立绘等）
 ├── cad/                             # CNC 外壳与 PCB 3D STEP 结构模型
 ├── pcb/                             # Altium Designer 原理图、PCB、BOM 与 PDF 工程
+├── release/                         # 预编译可直接烧录的 AT32F435 Intel HEX 固件
 ├── skill/                           # 面向 AI Agent 的开箱即用 Skill 与跨平台控制脚本
 │   ├── SKILL.md                     # Agent 核心技能说明
 │   ├── scripts/
