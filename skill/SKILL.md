@@ -43,8 +43,9 @@ All workflows are wrapped in [scripts/fluxwhisper.py](./scripts/fluxwhisper.py) 
 
 ### 1. Discover Boards & Distinguish Channel B vs Channel D Serial Ports
 
-> **CRITICAL — Never confuse the two serial ports (Channel B vs Channel D)!**
-> Once OpenOCD (`if00`) and Channel C GPIO (`if02`) detach `ftdi_sio`, only **two** serial ports remain (`/dev/ttyUSB*` or `COMx`), and raw `/dev/ttyUSB*` numbers shift across re-plugs or hosts. Always distinguish them by **interface index + active 6 Mbps handshake**:
+> **CRITICAL — Identifying FluxWhisper & Never Confusing Channel B vs Channel D!**
+> - **How to identify a FluxWhisper FT4232H**: FluxWhisper uses standard FTDI `VID=0x0403 / PID=0x6011`. Every production FluxWhisper debugger has a USB **serial number starting with `FLUX`** (e.g. `FLUXBN34T9`). Always filter `0403:6011` devices by **`serial.startswith("FLUX")`** so unrelated FT4232H adapters on the same PC are ignored (blank-EEPROM boards fall back to 6 Mbps `sys.ping` verification).
+> - **Never confuse the two serial ports (Channel B vs Channel D)**: Once OpenOCD (`if00`) and Channel C GPIO (`if02`) detach `ftdi_sio`, only **two** serial ports remain (`/dev/ttyUSB*` or `COMx`), and raw `/dev/ttyUSB*` numbers shift across re-plugs or hosts. Always distinguish them by **interface index + active 6 Mbps handshake**:
 > - **Channel D (`if03`)** = FluxWhisper internal AT32F435 control/waveform port (**fixed `6,000,000 bps`**). It **always** responds to `sys.ping\r\n` at 6 Mbps with `{"ok":true,"cmd":"sys.ping","data":{"pong":true,...}}`.
 > - **Channel B (`if01`)** = Target board debug UART passthrough (`115200` default, requires `OE=on`). It **never** responds to FluxWhisper's 6 Mbps `sys.ping`.
 > - Always run `fluxwhisper.py list` first — it automatically verifies Channel D with a live `sys.ping @ 6 Mbps` and returns unambiguous `channel_d_control.port` vs `channel_b_target_uart.port` paths (plus `fluxwhisper.py` actively rejects swapping `--port` and `--uart-port`).

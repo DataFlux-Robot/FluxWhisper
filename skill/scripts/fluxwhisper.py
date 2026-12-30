@@ -49,6 +49,7 @@ except ImportError:
 CONTROL_BAUD = 6_000_000
 FT4232H_VID = 0x0403
 FT4232H_PID = 0x6011
+FLUX_SERIAL_PREFIX = "FLUX"
 CH_C_USB_IFACE = 2      # 0-based USB interface index for Channel C (if02)
 CH_C_FTDI_INDEX = 3     # 1-based FTDI channel index (A=1, B=2, C=3, D=4)
 CH_C_DIR_MASK = 0x0F    # Fixed hardware direction: bits 0..3 = OUT0..3, bits 4..7 = IN0..3
@@ -74,6 +75,10 @@ class FluxWhisperDevice:
     fw_ver: Optional[str] = None
 
     @property
+    def is_flux_serial(self) -> bool:
+        return self.serial.upper().startswith(FLUX_SERIAL_PREFIX)
+
+    @property
     def uart_port(self) -> Optional[str]:
         return self.ports.get(1)  # Channel B (if01) = Target Debug UART
 
@@ -82,8 +87,9 @@ class FluxWhisperDevice:
         return self.ports.get(3)  # Channel D (if03) = AT32F435 Control @ 6 Mbps
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d: Dict[str, Any] = {
             "serial": self.serial,
+            "is_flux_serial": self.is_flux_serial,
             "product": self.product,
             "channel_a_swd_jtag": "ftdi://0403:6011/1 (USB if00, MPSSE via OpenOCD ftdi driver)",
             "channel_b_target_uart": {
@@ -105,6 +111,12 @@ class FluxWhisperDevice:
                 "role": "FluxWhisper internal AT32F435 control & waveform channel (fixed 6 Mbps NDJSON). NEVER use as target UART.",
             },
         }
+        if not self.is_flux_serial:
+            d["eeprom_hint"] = (
+                "FT4232H serial does not start with 'FLUX' (blank/unprogrammed EEPROM); "
+                "matched via 6 Mbps MCU handshake. Program FT4232H EEPROM serial with 'FLUX...' prefix."
+            )
+        return d
 
 
 def _linux_by_id_map() -> Dict[str, str]:
@@ -208,7 +220,15 @@ def discover_devices(verify: bool = False) -> List[FluxWhisperDevice]:
             dev.unindexed_ports.append(dev_path)
 
     # Disambiguate unindexed ports (or verify indexed Channel D) via active 6 Mbps `sys.ping`
-    for dev in grouped.values():
+    all_devs = list(grouped.values())
+    flux_devs = [d for d in all_devs if d.is_flux_serial]
+    non_flux_devs = [d for d in all_devs if not d.is_flux_serial]
+
+    # Production FluxWhisper boards are uniquely identified by FT4232H (0403:6011) + `FLUX*` serial.
+    # For non-FLUX FT4232H devices (e.g. blank-EEPROM bring-up boards vs unrelated FT4232H dongles),
+    # ONLY accept them if they pass the 6 Mbps FluxWhisper AT32F435 `sys.ping` handshake!
+    accepted: List[FluxWhisperDevice] = []
+    for dev in flux_devs:
         if dev.unindexed_ports and 3 not in dev.ports:
             candidates = sorted(dev.unindexed_ports)
             for cand in candidates:
@@ -221,17 +241,42 @@ def discover_devices(verify: bool = False) -> List[FluxWhisperDevice]:
                     break
             remaining = [c for c in candidates if c != dev.ports.get(3)]
             if remaining and 1 not in dev.ports:
-                # When A (SWD) and C (GPIO) are detached, remaining UART port is Channel B
                 dev.ports[1] = remaining[0]
                 dev.real_ports[1] = os.path.realpath(remaining[0]) if sys.platform.startswith("linux") else remaining[0]
         elif verify and 3 in dev.ports:
             ok, fw_ver = probe_control_port(dev.ports[3])
             dev.verified_control = ok
             dev.fw_ver = fw_ver
+        accepted.append(dev)
 
-    devices = list(grouped.values())
-    devices.sort(key=lambda d: (0 if "fluxwhisper" in d.product.lower() or d.serial.upper().startswith("FLUX") else 1, d.serial))
-    return devices
+    # Probe non-FLUX FT4232H candidates via 6 Mbps `sys.ping` so unrelated FT4232H adapters are ignored
+    # while blank-EEPROM FluxWhisper boards are still safely discovered.
+    for dev in non_flux_devs:
+        ctrl_cand = dev.ports.get(3)
+        if ctrl_cand:
+            ok, fw_ver = probe_control_port(ctrl_cand)
+            if ok:
+                dev.verified_control = True
+                dev.fw_ver = fw_ver
+                accepted.append(dev)
+        elif dev.unindexed_ports:
+            candidates = sorted(dev.unindexed_ports)
+            for cand in candidates:
+                ok, fw_ver = probe_control_port(cand)
+                if ok:
+                    dev.ports[3] = cand
+                    dev.real_ports[3] = os.path.realpath(cand) if sys.platform.startswith("linux") else cand
+                    dev.verified_control = True
+                    dev.fw_ver = fw_ver
+                    remaining = [c for c in candidates if c != cand]
+                    if remaining and 1 not in dev.ports:
+                        dev.ports[1] = remaining[0]
+                        dev.real_ports[1] = os.path.realpath(remaining[0]) if sys.platform.startswith("linux") else remaining[0]
+                    accepted.append(dev)
+                    break
+
+    accepted.sort(key=lambda d: (0 if d.is_flux_serial else 1, d.serial))
+    return accepted
 
 
 def _same_device_path(a: Optional[str], b: Optional[str]) -> bool:
@@ -514,9 +559,19 @@ class ChannelCGpio:
             if chosen is None:
                 raise RuntimeError(f"No FT4232H matching serial '{self.serial_filter}'")
         else:
-            if len(devs) > 1:
-                raise RuntimeError("Multiple FT4232H devices found; pass --serial <SN>")
-            chosen = devs[0]
+            # Prefer FluxWhisper boards identified by `FLUX*` serial prefix so unrelated FT4232H devices are untouched
+            flux_only = []
+            for d in devs:
+                try:
+                    sn = usb.util.get_string(d, d.iSerialNumber) or ""
+                except Exception:
+                    sn = ""
+                if sn.upper().startswith(FLUX_SERIAL_PREFIX):
+                    flux_only.append(d)
+            pool = flux_only if flux_only else devs
+            if len(pool) > 1:
+                raise RuntimeError("Multiple FT4232H/FluxWhisper devices found; pass --serial <FLUX...>")
+            chosen = pool[0]
 
         if sys.platform.startswith("linux"):
             try:
@@ -1171,7 +1226,7 @@ def cmd_swd(args: argparse.Namespace) -> int:
 
     transport = "jtag" if args.jtag else "swd"
     cmd: List[str] = [openocd_bin]
-    if serial_str:
+    if serial_str and serial_str != "UNKNOWN":
         cmd += ["-c", f"set FW_SERIAL {serial_str}"]
     cmd += ["-c", f"set FW_TRANSPORT {transport}"]
     cmd += ["-c", f"set SWD_SPEED {args.speed}"]

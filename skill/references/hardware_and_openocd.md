@@ -2,7 +2,7 @@
 
 ## 1. FT4232H 4-Channel USB Topology
 
-FluxWhisperV2 enumerates as a single FTDI FT4232H composite USB device (`VID=0x0403`, `PID=0x6011`, product string `FluxWhisper`):
+FluxWhisperV2 enumerates as a single FTDI FT4232H composite USB device using standard FTDI `VID=0x0403`, `PID=0x6011`. Because it shares the default FTDI VID/PID, **every production FluxWhisper board is uniquely identified by its USB serial number prefix `FLUX*`** (e.g. `FLUXBN34T9`), plus active 6 Mbps `sys.ping` verification on Channel D (`if03`) for blank-EEPROM bring-up boards:
 
 | USB Interface | FTDI Index | Channel | Mode | Hardware Role | Level-Shifter `OE` Required? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
