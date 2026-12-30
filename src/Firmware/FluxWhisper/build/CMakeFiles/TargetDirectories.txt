@@ -1,0 +1,6 @@
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/CMakeFiles/FluxWhisper.dir
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/CMakeFiles/edit_cache.dir
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/CMakeFiles/rebuild_cache.dir
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/cmake/at32_workbench/CMakeFiles/AT32_Drivers.dir
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/cmake/at32_workbench/CMakeFiles/edit_cache.dir
+D:/OneDrive/DataFlux/FluxWhisper/src/Firmware/FluxWhisper/build/cmake/at32_workbench/CMakeFiles/rebuild_cache.dir

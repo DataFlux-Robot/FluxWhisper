@@ -1,0 +1,59 @@
+{
+    "configurations": [
+        {
+            "name": "Win32",
+            "includePath": [
+                "${workspaceFolder}/project/**",
+                "${workspaceFolder}/libraries/drivers/inc",
+                "${workspaceFolder}/libraries/cmsis/cm4/core_support",
+                "${workspaceFolder}/libraries/cmsis/cm4/device_support",
+                "${workspaceFolder}/**"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE",
+                "AT32F435xx"
+            ],
+            "windowsSdkVersion": "10.0.19041.0",
+            "compilerPath": "C:\\Users\\CFRPG\\AppData\\Local\\at32-tools\\gcc-arm-none-eabi\\V10.3\\bin\\arm-none-eabi-gcc.exe",
+            "cStandard": "c11",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-arm",
+            "compilerPathInCppPropertiesJson": "C:\\Users\\CFRPG\\AppData\\Local\\at32-tools\\gcc-arm-none-eabi\\V10.3\\bin\\arm-none-eabi-gcc.exe",
+            "mergeConfigurations": false,
+            "recursiveIncludes": {},
+            "browse": {
+                "limitSymbolsToIncludedHeaders": true
+            }
+        },
+        {
+            "name": "AT32F435",
+            "includePath": [
+                "${workspaceFolder}/project/**",
+                "${workspaceFolder}/libraries/**",
+                "${workspaceFolder}/libraries/cmsis/cm4/core_support",
+                "${workspaceFolder}/libraries/cmsis/cm4/device_support",
+                "${workspaceFolder}/**"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE",
+                "AT32F435xx"
+            ],
+            "windowsSdkVersion": "10.0.19041.0",
+            "compilerPath": "C:\\Users\\CFRPG\\AppData\\Local\\at32-tools\\gcc-arm-none-eabi\\V10.3\\bin\\arm-none-eabi-gcc.exe",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-arm",
+            "compilerPathInCppPropertiesJson": "C:\\Users\\CFRPG\\AppData\\Local\\at32-tools\\gcc-arm-none-eabi\\V10.3\\bin\\arm-none-eabi-gcc.exe",
+            "mergeConfigurations": false,
+            "recursiveIncludes": {},
+            "browse": {
+                "limitSymbolsToIncludedHeaders": true
+            }
+        }
+    ],
+    "version": 4
+}

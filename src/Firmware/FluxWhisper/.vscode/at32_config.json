@@ -1,0 +1,15 @@
+{
+  "programmer": "AT-Link/DAP Link",
+  "eraseMode": "sector",
+  "program": true,
+  "verify": true,
+  "resetAndRun": true,
+  "usbMode": "WinUSB",
+  "dapInterface": "3",
+  "autoLinkerScript": true,
+  "customCfgFiles": [
+    "scripts/target/at32f435xx.cfg"
+  ],
+  "customFlmFiles": [],
+  "jlinkPath": ""
+}

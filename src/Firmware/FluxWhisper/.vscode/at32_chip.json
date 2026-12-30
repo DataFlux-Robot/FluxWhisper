@@ -1,0 +1,11 @@
+{
+  "projectName": "FluxWhisper",
+  "chip": "AT32F435CDT7",
+  "series": "AT32F435",
+  "productLine": "High performance",
+  "flash": "448KB",
+  "sram": "384KB",
+  "package": "LQFP48",
+  "frequency": "288MHz",
+  "core": "M4F"
+}
