@@ -1,0 +1,10 @@
+build/
+compile_commands.json
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+__pycache__/
+*.pyc
